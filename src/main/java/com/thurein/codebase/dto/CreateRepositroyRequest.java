@@ -9,7 +9,10 @@ public record CreateRepositroyRequest(
         String name,
 
         @NotBlank(message = "GitHub URL is required")
-        @Pattern(regexp = "^https://github\\.com/[^/]+/[^/]+?$",message = "GitHub URL must be a valid repository URL")
+        @Pattern(
+                regexp = "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/?$",
+                message = "GitHub URL must be a valid repository URL"
+        )
         String githubUrl
 ) {
 }

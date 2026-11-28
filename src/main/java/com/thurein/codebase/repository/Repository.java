@@ -46,4 +46,11 @@ public class Repository {
         updatedAt = LocalDateTime.now();
     }
 
+    @PostPersist
+    public void prePersist() {
+        if (status == null) {
+            status = RepositoryStatus.PENDING;
+        }
+    }
+
 }
