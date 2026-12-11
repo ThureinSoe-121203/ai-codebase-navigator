@@ -1,8 +1,8 @@
-package com.thurein.codebase.client;
+package com.thurein.codebase.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-public record GitHubRepositoryReponse(
+public record GitHubRepositoryResponse(
         String name,
         String description,
         String language,

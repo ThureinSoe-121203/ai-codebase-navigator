@@ -1,14 +1,20 @@
 package com.thurein.codebase.service;
 
 import com.thurein.codebase.client.GitHubClient;
-import com.thurein.codebase.client.GitHubRepositoryReponse;
-import com.thurein.codebase.dto.CreateRepositroyRequest;
+import com.thurein.codebase.dto.CreateRepositoryRequest;
+import com.thurein.codebase.entity.Repository;
+import com.thurein.codebase.exception.DuplicateResourceException;
 import com.thurein.codebase.exception.ResourceNotFoundException;
-import com.thurein.codebase.repository.Repository;
+import com.thurein.codebase.model.GitHubRepositoryResponse;
+import com.thurein.codebase.repository.ChatMessageRepository;
+import com.thurein.codebase.repository.CodeChunkRepository;
+import com.thurein.codebase.repository.CodeFileRepository;
+import com.thurein.codebase.repository.ConversationRepository;
+import com.thurein.codebase.repository.IndexingJobRepository;
 import com.thurein.codebase.repository.RepositoryRepository;
-import org.springframework.http.HttpStatus;
+import com.thurein.codebase.util.GitHubUrlParser;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -16,38 +22,50 @@ import java.util.List;
 public class RepositoryService {
 
     private final RepositoryRepository repositoryRepository;
+    private final CodeChunkRepository codeChunkRepository;
+    private final CodeFileRepository codeFileRepository;
+    private final IndexingJobRepository indexingJobRepository;
+    private final ConversationRepository conversationRepository;
+    private final ChatMessageRepository chatMessageRepository;
     private final GitHubClient gitHubClient;
+    private final GitHubUrlParser gitHubUrlParser;
 
     public RepositoryService(RepositoryRepository repositoryRepository,
-                             GitHubClient gitHubClient){
+                             CodeChunkRepository codeChunkRepository,
+                             CodeFileRepository codeFileRepository,
+                             IndexingJobRepository indexingJobRepository,
+                             ConversationRepository conversationRepository,
+                             ChatMessageRepository chatMessageRepository,
+                             GitHubClient gitHubClient,
+                             GitHubUrlParser gitHubUrlParser) {
         this.repositoryRepository = repositoryRepository;
+        this.codeChunkRepository = codeChunkRepository;
+        this.codeFileRepository = codeFileRepository;
+        this.indexingJobRepository = indexingJobRepository;
+        this.conversationRepository = conversationRepository;
+        this.chatMessageRepository = chatMessageRepository;
         this.gitHubClient = gitHubClient;
+        this.gitHubUrlParser = gitHubUrlParser;
     }
 
-    public List<Repository> getAllRepositories(){
+    public List<Repository> getAllRepositories() {
         return repositoryRepository.findAll();
     }
 
-    public Repository createRepoitory(CreateRepositroyRequest request){
+    public Repository createRepository(CreateRepositoryRequest request) {
+        // Parse first: an invalid URL fails before any database or network work.
+        GitHubUrlParser.OwnerRepo ownerRepo = gitHubUrlParser.parse(request.githubUrl());
 
-        if(repositoryRepository.existsByGithubUrl(request.githubUrl())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Repository with this GitHub URL already exists"
-            );
+        // Cheap duplicate check before calling GitHub (the DB unique constraint
+        // remains as the final safeguard against races).
+        if (repositoryRepository.existsByGithubUrl(request.githubUrl())) {
+            throw new DuplicateResourceException("Repository with this GitHub URL already exists");
         }
 
-        String[] parts = request.githubUrl()
-                .replace("https://github.com/" , "")
-                .split("/");
-
-        String owner = parts[0];
-        String repo = parts[1];
-
-        GitHubRepositoryReponse githubRepository = gitHubClient.getRepository(owner,repo);
+        GitHubRepositoryResponse githubRepository =
+                gitHubClient.getRepository(ownerRepo.owner(), ownerRepo.repo());
 
         Repository repository = new Repository();
-
         repository.setName(request.name());
         repository.setGithubUrl(request.githubUrl());
         repository.setDefaultBranch(githubRepository.defaultBranch());
@@ -57,7 +75,19 @@ public class RepositoryService {
 
     public Repository getRepositoryById(Long id) {
         return repositoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Repositroy not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Repository not found with id: " + id));
+    }
+
+    @Transactional
+    public void deleteRepository(Long id) {
+        Repository repository = getRepositoryById(id);
+        // Delete children first, in dependency order, so no foreign key is
+        // violated; entity cascades remain as a backstop.
+        chatMessageRepository.deleteByRepositoryId(id);
+        conversationRepository.deleteByRepositoryId(id);
+        codeChunkRepository.deleteByRepositoryId(id);
+        codeFileRepository.deleteByRepositoryId(id);
+        indexingJobRepository.deleteByRepositoryId(id);
+        repositoryRepository.delete(repository);
     }
 }
-

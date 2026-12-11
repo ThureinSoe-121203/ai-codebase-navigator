@@ -1,10 +1,12 @@
-package com.thurein.codebase.repository;
+package com.thurein.codebase.entity;
 
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "repositories")
@@ -19,7 +21,7 @@ public class Repository {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false,unique = true)
+    @Column(nullable = false, unique = true)
     private String githubUrl;
 
     private String defaultBranch;
@@ -28,29 +30,34 @@ public class Repository {
     @Column(nullable = false)
     private RepositoryStatus status;
 
-    @Column(nullable = false,updatable = false)
+    /** Commit SHA of the snapshot that was last indexed successfully. */
+    private String lastCommitSha;
+
+    @OneToMany(mappedBy = "repository", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<CodeFile> files = new ArrayList<>();
+
+    @OneToMany(mappedBy = "repository", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<IndexingJob> indexingJobs = new ArrayList<>();
+
+    @OneToMany(mappedBy = "repository", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Conversation> conversations = new ArrayList<>();
+
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
     private LocalDateTime updatedAt;
 
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
-
-        if(status == null) {
-            status = RepositoryStatus.PENDING;
-        }
-    }
-
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PostPersist
-    public void prePersist() {
         if (status == null) {
             status = RepositoryStatus.PENDING;
         }
     }
 
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 }

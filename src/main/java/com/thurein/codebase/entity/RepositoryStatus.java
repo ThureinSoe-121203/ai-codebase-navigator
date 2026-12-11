@@ -1,4 +1,4 @@
-package com.thurein.codebase.repository;
+package com.thurein.codebase.entity;
 
 public enum RepositoryStatus {
     PENDING,

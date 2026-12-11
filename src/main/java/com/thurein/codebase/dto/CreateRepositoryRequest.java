@@ -3,7 +3,7 @@ package com.thurein.codebase.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
-public record CreateRepositroyRequest(
+public record CreateRepositoryRequest(
 
         @NotBlank(message = "Repository name is required")
         String name,
