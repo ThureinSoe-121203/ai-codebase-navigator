@@ -5,6 +5,15 @@ explainable knowledge base. Register a repository, index its source code, then
 ask natural-language questions and get answers grounded in the actual files —
 with citations to file paths and line ranges.
 
+## Live demo
+
+**https://ai-codebase-navigator-ea5o.onrender.com**
+
+Deployed on Render (free tier — the first request after idle time can take
+about a minute to wake) with a TiDB Cloud (MySQL-compatible) database. The
+demo repository `ThureinSoe-121203/ai-codebase-navigator` is already indexed:
+ask it questions about its own code.
+
 ## What it does
 
 1. **Register** a GitHub repository (URL validated, duplicates rejected, metadata
