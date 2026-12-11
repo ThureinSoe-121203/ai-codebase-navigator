@@ -21,7 +21,7 @@ public class LlmClient {
     private final String embeddingModel;
 
     public LlmClient(RestClient.Builder builder,
-                     @Value("${app.ai.base-url:https://api.openai.com}") String baseUrl,
+                     @Value("${app.ai.base-url:https://api.openai.com/v1}") String baseUrl,
                      @Value("${app.ai.api-key:}") String apiKey,
                      @Value("${app.ai.chat-model:gpt-4o-mini}") String chatModel,
                      @Value("${app.ai.embedding-model:text-embedding-3-small}") String embeddingModel) {
@@ -42,7 +42,7 @@ public class LlmClient {
 
     public String chat(String systemPrompt, String userPrompt) {
         ChatResponse response = restClient.post()
-                .uri("/v1/chat/completions")
+                .uri("/chat/completions")
                 .body(new ChatRequest(chatModel, List.of(
                         new Message("system", systemPrompt),
                         new Message("user", userPrompt)), 0.2))
@@ -56,7 +56,7 @@ public class LlmClient {
 
     public float[] embed(String text) {
         EmbeddingResponse response = restClient.post()
-                .uri("/v1/embeddings")
+                .uri("/embeddings")
                 .body(new EmbeddingRequest(embeddingModel, text))
                 .retrieve()
                 .body(EmbeddingResponse.class);

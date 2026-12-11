@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: ai-codebase-navigator
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      # TiDB Cloud Starter (MySQL-compatible). DB_URL example:
+      # jdbc:mysql://<host>:4000/ai_codebase_navigator?sslMode=REQUIRED&serverTimezone=UTC
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      # AI provider (OpenAI-compatible). Free options: Google Gemini or Groq.
+      # Leave OPENAI_API_KEY empty to run in fallback mode (no generated answers).
+      - key: AI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-2.0-flash
+      - key: EMBEDDING_MODEL
+        value: text-embedding-004
